@@ -1,5 +1,5 @@
 import txHelper from './txHelper'
-import validate from './validation'
+import validate, { validateQuantity } from './validation'
 import { sendTransactions } from './util'
 import * as Transaction from './proto/transaction_pb'
 import {
@@ -68,7 +68,7 @@ class TxBuilder {
       txHelper.addCommand(
         this.tx,
         'addAssetQuantity',
-        validate(params, ['assetId', 'amount'])
+        validateQuantity(params)
       )
     )
   }
@@ -228,7 +228,7 @@ class TxBuilder {
       txHelper.addCommand(
         this.tx,
         'subtractAssetQuantity',
-        validate(params, ['assetId', 'amount'])
+        validateQuantity(params)
       )
     )
   }

@@ -45,7 +45,22 @@ const schema = {
   syncingPeer: checks.toImplement
 }
 
-const compare = (a, b) => a - b
+export function validateQuantity (params) {
+  const required = ['assetId', 'amount']
+  if (!isPlainObject(params)) {
+    return validateParams(params, required)
+  }
+
+  const { description, ...quantity } = params
+  if (description === undefined) {
+    return validateParams(quantity, required)
+  }
+
+  if (typeof description !== 'string') {
+    throw new Error('Expected a string description')
+  }
+  return validateParams({ ...quantity, description }, [...required, 'description'])
+}
 
 function validateParams (object, required) {
   if (!isPlainObject(object)) {
@@ -55,8 +70,8 @@ function validateParams (object, required) {
   }
 
   const keysSorted = {
-    current: Object.keys(object).sort(compare),
-    expected: required.sort(compare)
+    current: Object.keys(object).sort(),
+    expected: required.slice().sort()
   }
 
   const isEquals = isEqual(keysSorted.current, keysSorted.expected)

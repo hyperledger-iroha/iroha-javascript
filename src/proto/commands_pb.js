@@ -516,7 +516,8 @@ proto.iroha.protocol.AddAssetQuantity.prototype.toObject = function(opt_includeI
 proto.iroha.protocol.AddAssetQuantity.toObject = function(includeInstance, msg) {
   var f, obj = {
     assetId: jspb.Message.getFieldWithDefault(msg, 1, ""),
-    amount: jspb.Message.getFieldWithDefault(msg, 2, "")
+    amount: jspb.Message.getFieldWithDefault(msg, 2, ""),
+    description: (f = jspb.Message.getField(msg, 3)) == null ? undefined : f
   };
 
   if (includeInstance) {
@@ -561,6 +562,10 @@ proto.iroha.protocol.AddAssetQuantity.deserializeBinaryFromReader = function(msg
       var value = /** @type {string} */ (reader.readString());
       msg.setAmount(value);
       break;
+    case 3:
+      var value = /** @type {string} */ (reader.readString());
+      msg.setDescription(value);
+      break;
     default:
       reader.skipField();
       break;
@@ -604,6 +609,13 @@ proto.iroha.protocol.AddAssetQuantity.serializeBinaryToWriter = function(message
       f
     );
   }
+  f = /** @type {string} */ (jspb.Message.getField(message, 3));
+  if (f != null) {
+    writer.writeString(
+      3,
+      f
+    );
+  }
 };
 
 
@@ -640,6 +652,42 @@ proto.iroha.protocol.AddAssetQuantity.prototype.getAmount = function() {
  */
 proto.iroha.protocol.AddAssetQuantity.prototype.setAmount = function(value) {
   return jspb.Message.setProto3StringField(this, 2, value);
+};
+
+
+/**
+ * optional string description = 3;
+ * @return {string}
+ */
+proto.iroha.protocol.AddAssetQuantity.prototype.getDescription = function() {
+  return /** @type {string} */ (jspb.Message.getFieldWithDefault(this, 3, ""));
+};
+
+
+/**
+ * @param {string} value
+ * @return {!proto.iroha.protocol.AddAssetQuantity} returns this
+ */
+proto.iroha.protocol.AddAssetQuantity.prototype.setDescription = function(value) {
+  return jspb.Message.setField(this, 3, value);
+};
+
+
+/**
+ * Clears the field making it undefined.
+ * @return {!proto.iroha.protocol.AddAssetQuantity} returns this
+ */
+proto.iroha.protocol.AddAssetQuantity.prototype.clearDescription = function() {
+  return jspb.Message.setField(this, 3, undefined);
+};
+
+
+/**
+ * Returns whether this field is set.
+ * @return {boolean}
+ */
+proto.iroha.protocol.AddAssetQuantity.prototype.hasDescription = function() {
+  return jspb.Message.getField(this, 3) != null;
 };
 
 
@@ -3245,7 +3293,8 @@ proto.iroha.protocol.SubtractAssetQuantity.prototype.toObject = function(opt_inc
 proto.iroha.protocol.SubtractAssetQuantity.toObject = function(includeInstance, msg) {
   var f, obj = {
     assetId: jspb.Message.getFieldWithDefault(msg, 1, ""),
-    amount: jspb.Message.getFieldWithDefault(msg, 2, "")
+    amount: jspb.Message.getFieldWithDefault(msg, 2, ""),
+    description: (f = jspb.Message.getField(msg, 3)) == null ? undefined : f
   };
 
   if (includeInstance) {
@@ -3290,6 +3339,10 @@ proto.iroha.protocol.SubtractAssetQuantity.deserializeBinaryFromReader = functio
       var value = /** @type {string} */ (reader.readString());
       msg.setAmount(value);
       break;
+    case 3:
+      var value = /** @type {string} */ (reader.readString());
+      msg.setDescription(value);
+      break;
     default:
       reader.skipField();
       break;
@@ -3333,6 +3386,13 @@ proto.iroha.protocol.SubtractAssetQuantity.serializeBinaryToWriter = function(me
       f
     );
   }
+  f = /** @type {string} */ (jspb.Message.getField(message, 3));
+  if (f != null) {
+    writer.writeString(
+      3,
+      f
+    );
+  }
 };
 
 
@@ -3369,6 +3429,42 @@ proto.iroha.protocol.SubtractAssetQuantity.prototype.getAmount = function() {
  */
 proto.iroha.protocol.SubtractAssetQuantity.prototype.setAmount = function(value) {
   return jspb.Message.setProto3StringField(this, 2, value);
+};
+
+
+/**
+ * optional string description = 3;
+ * @return {string}
+ */
+proto.iroha.protocol.SubtractAssetQuantity.prototype.getDescription = function() {
+  return /** @type {string} */ (jspb.Message.getFieldWithDefault(this, 3, ""));
+};
+
+
+/**
+ * @param {string} value
+ * @return {!proto.iroha.protocol.SubtractAssetQuantity} returns this
+ */
+proto.iroha.protocol.SubtractAssetQuantity.prototype.setDescription = function(value) {
+  return jspb.Message.setField(this, 3, value);
+};
+
+
+/**
+ * Clears the field making it undefined.
+ * @return {!proto.iroha.protocol.SubtractAssetQuantity} returns this
+ */
+proto.iroha.protocol.SubtractAssetQuantity.prototype.clearDescription = function() {
+  return jspb.Message.setField(this, 3, undefined);
+};
+
+
+/**
+ * Returns whether this field is set.
+ * @return {boolean}
+ */
+proto.iroha.protocol.SubtractAssetQuantity.prototype.hasDescription = function() {
+  return jspb.Message.getField(this, 3) != null;
 };
 
 
