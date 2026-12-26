@@ -23,7 +23,7 @@ jobs:
         if: steps.prep-cache.outputs.cache-hit != 'true'
         with:
           cache: 'false'
-          toolchain: 'nightly-2024-09-09,stable'
+          toolchain: 'nightly-2025-05-08'
           target: 'wasm32-unknown-unknown'
           components: rust-src
       - uses: jetli/wasm-pack-action@v0.4.0
@@ -62,14 +62,14 @@ jobs:
       - name: Prepare Iroha artifacts
         if: steps.prep-cache.outputs.cache-hit != 'true'
         run: |
-          deno task prep:iroha --git $IROHA_GIT --git-rev $IROHA_REV
+          deno task prep:iroha --git "$IROHA_GIT" --git-rev "$IROHA_REV"
 
   check-only:
     if: github.event_name == 'pull_request'
     needs: [prep-iroha, prep-crypto-wasm]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v4
       - uses: actions/cache/restore@v4
         with:
           fail-on-cache-miss: true
@@ -104,7 +104,7 @@ jobs:
       contents: read
       id-token: write
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v4
       - uses: actions/cache/restore@v4
         with:
           fail-on-cache-miss: true
