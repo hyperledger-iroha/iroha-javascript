@@ -1,6 +1,6 @@
 import txHelper from '../txHelper'
 import { signWithArrayOfKeys, sendTransactions } from '../util'
-import validate from '../validation'
+import validate, { validateQuantity } from '../validation'
 import { CallEngine } from '../proto/commands_pb'
 
 const DEFAULT_OPTIONS = {
@@ -44,6 +44,7 @@ function command (
  * @param {Object} params
  * @property {String} params.assetId
  * @property {Number} params.amount
+ * @property {String} [params.description]
  * @link https://iroha.readthedocs.io/en/master/develop/api/commands.html#add-asset-quantity
  */
 function addAssetQuantity (commandOptions, params) {
@@ -52,7 +53,7 @@ function addAssetQuantity (commandOptions, params) {
     txHelper.addCommand(
       txHelper.emptyTransaction(),
       'addAssetQuantity',
-      validate(params, ['assetId', 'amount'])
+      validateQuantity(params)
     )
   )
 }
@@ -391,6 +392,7 @@ function setSettingValue (commandOptions, params) {
  * @param {Object} params
  * @property {String} params.assetId
  * @property {Number} params.amount
+ * @property {String} [params.description]
  * @link https://iroha.readthedocs.io/en/master/develop/api/commands.html#subtract-asset-quantity
  */
 function subtractAssetQuantity (commandOptions, params) {
@@ -399,7 +401,7 @@ function subtractAssetQuantity (commandOptions, params) {
     txHelper.addCommand(
       txHelper.emptyTransaction(),
       'subtractAssetQuantity',
-      validate(params, ['assetId', 'amount'])
+      validateQuantity(params)
     )
   )
 }

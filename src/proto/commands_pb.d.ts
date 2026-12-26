@@ -11,6 +11,8 @@ export class AddAssetQuantity extends jspb.Message {
   getAmount(): string;
   setAmount(value: string): void;
 
+  hasDescription(): boolean;
+  clearDescription(): void;
   getDescription(): string;
   setDescription(value: string): void;
 
@@ -28,7 +30,7 @@ export namespace AddAssetQuantity {
   export type AsObject = {
     assetId: string,
     amount: string,
-    description: string,
+    description?: string,
   }
 }
 
@@ -419,6 +421,8 @@ export class SubtractAssetQuantity extends jspb.Message {
   getAmount(): string;
   setAmount(value: string): void;
 
+  hasDescription(): boolean;
+  clearDescription(): void;
   getDescription(): string;
   setDescription(value: string): void;
 
@@ -436,7 +440,7 @@ export namespace SubtractAssetQuantity {
   export type AsObject = {
     assetId: string,
     amount: string,
-    description: string,
+    description?: string,
   }
 }
 
