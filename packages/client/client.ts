@@ -52,7 +52,8 @@ export interface SubmitParams {
    */
   verify?: boolean
   /**
-   * With `verify: true`, stop waiting for the event connection or confirmation.
+   * With `verify: true`, stop waiting for connection, submission or confirmation.
+   * If the result is already known, aborting only ends the wait for socket closure.
    * For example, pass `AbortSignal.timeout(30_000)` to bound the wait for a
    * pending transaction. Aborting before submission prevents the request.
    * Aborting after submission cannot revoke the transaction.
@@ -211,20 +212,30 @@ export class TransactionHandle {
         confirmation.reject(new Error('Events stream was unexpectedly closed'))
       })
       const offError = stream.ee.on('error', confirmation.reject)
-      const onAbort = () => confirmation.reject(new Error('Aborted'))
-      params.verifyAbort?.addEventListener('abort', onAbort)
+      // Approval can arrive before the POST finishes. Keep cancellation independent
+      // of the confirmation so either outstanding operation can be interrupted.
+      const cancelled = deferred<void>()
+      const onAbort = () => cancelled.resolve()
+      const signal = params.verifyAbort
+      signal?.addEventListener('abort', onAbort)
 
       try {
-        if (params.verifyAbort?.aborted) throw new Error('Aborted')
+        if (signal?.aborted) throw new Error('Aborted')
         if (stream.isClosed()) throw new Error('Events stream was unexpectedly closed')
-        // Observe both promises immediately, even when the stream fails before the POST completes.
-        await Promise.all([this.client.api.transaction(this.tx), confirmation.promise])
+        const result = Promise.all([this.client.api.transaction(this.tx), confirmation.promise])
+        if (await Promise.race([result, cancelled.promise]) === undefined) throw new Error('Aborted')
       } finally {
         offClose()
         offError()
         offEvent()
-        params.verifyAbort?.removeEventListener('abort', onAbort)
-        await stream.stop()
+        try {
+          // Always initiate shutdown. A peer that never sends its close frame
+          // must not keep an aborted submission pending or hide a known result.
+          if (signal?.aborted) onAbort()
+          await Promise.race([stream.stop(), cancelled.promise])
+        } finally {
+          signal?.removeEventListener('abort', onAbort)
+        }
       }
     } else {
       await this.client.api.transaction(this.tx)
