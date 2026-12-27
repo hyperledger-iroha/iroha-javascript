@@ -44,6 +44,38 @@
  * assertEquals(new Decimal(decoded).toString(), '19.040')
  * ```
  *
+ * ## Granting and revoking a permission
+ *
+ * With the default executor, the owner of `wonderland` can let another account edit the domain's metadata.
+ * The permission payload identifies the domain. The destination is the account that receives the permission.
+ *
+ * ```ts
+ * import { getCodec } from '@iroha/core'
+ * import * as types from '@iroha/core/data-model'
+ * import { assertEquals } from '@std/assert/equals'
+ *
+ * const destination = types.AccountId.parse(
+ *   'ed0120B6F3A798AA75B19102B0B2F5F675B1248D5DB7ADD770EB9684FE5ED19014F9F2@based',
+ * )
+ * const permission: types.Permission = {
+ *   name: 'CanModifyDomainMetadata',
+ *   payload: types.Json.fromValue({ domain: 'wonderland' }),
+ * }
+ * const grant = types.InstructionBox.Grant.Permission({ object: permission, destination })
+ * const revoke = types.InstructionBox.Revoke.Permission({ object: permission, destination })
+ *
+ * const codec = getCodec(types.Executable)
+ * for (const instruction of [grant, revoke]) {
+ *   const executable = types.Executable.Instructions([instruction])
+ *   const bytes = codec.encode(executable)
+ *   assertEquals(codec.encode(codec.decode(bytes)), bytes)
+ * }
+ * ```
+ *
+ * This example only encodes and decodes the instructions locally. To grant access, use
+ * `types.Executable.Instructions([grant])` in a transaction signed by the domain owner. To remove
+ * that grant later, use `types.Executable.Instructions([revoke])` in a separate transaction.
+ *
  * ## Enumerations
  *
  * The data model contains many enumeration (i.e. discriminated unions), represented either as {@linkcode Variant}
