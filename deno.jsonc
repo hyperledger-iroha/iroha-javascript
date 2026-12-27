@@ -44,7 +44,7 @@
       "command": "deno test -RE --doc",
       "dependencies": ["prep:ok"]
     },
-    "test:integration:deno": "deno test --allow-env=DEBUG --allow-net=127.0.0.1 tests/deno/*.spec.ts",
+    "test:integration:deno": "deno test --allow-env=DEBUG,WS_NO_BUFFER_UTIL,WS_NO_UTF_8_VALIDATE --allow-net=127.0.0.1 tests/deno/*.spec.ts",
     "test:integration:node": {
       "dependencies": ["prep:ok"],
       "command": "cd tests/node && deno task test"

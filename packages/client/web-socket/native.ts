@@ -1,13 +1,17 @@
-import type { IncomingData, IsomorphicWebSocketAdapter } from './types.ts'
+import { ResponseDecodeError } from '../decode.ts'
+import type { InitWebSocketParams, IsomorphicWebSocketAdapter } from './types.ts'
 
-async function handleIncomingData(data: any): Promise<IncomingData> {
-  if (data instanceof Blob) {
-    const buff = await new Response(data).arrayBuffer()
-    return new Uint8Array(buff)
+/**
+ * Forward a binary message to the client, or report a non-binary frame to its
+ * error listeners. Native sockets deliver ArrayBuffers and Node's ws delivers Buffers.
+ */
+export function handleBinaryMessage(params: InitWebSocketParams, data: unknown): void {
+  if (!(data instanceof ArrayBuffer || data instanceof Uint8Array)) {
+    const cause = new TypeError('Expected a binary WebSocket message')
+    params.onerror(new ResponseDecodeError(params.url.pathname, 'binary WebSocket message', cause))
+    return
   }
-
-  console.error('Bad incoming data:', data)
-  throw new Error('Unable to parse incoming data')
+  params.onmessage({ data: new Uint8Array(data) })
 }
 
 /**
@@ -17,11 +21,10 @@ const adapter: IsomorphicWebSocketAdapter = {
   initWebSocket: (params) => {
     const socket = new WebSocket(params.url)
 
+    socket.binaryType = 'arraybuffer'
     socket.onopen = params.onopen
     socket.onclose = params.onclose
-    socket.onmessage = async (msg) => {
-      params.onmessage({ data: await handleIncomingData(msg.data) })
-    }
+    socket.onmessage = ({ data }) => handleBinaryMessage(params, data)
     socket.onerror = params.onerror
 
     return {
