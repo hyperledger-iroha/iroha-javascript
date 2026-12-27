@@ -78,7 +78,7 @@ export function setupWebSocket<EmitMap extends SocketEmitMapBase>(params: {
     if (isClosed()) return
     // debug('closing connection...')
     close()
-    return ee.once('close').then(() => {})
+    await onceClosed
   }
 
   async function accepted() {
@@ -89,4 +89,30 @@ export function setupWebSocket<EmitMap extends SocketEmitMapBase>(params: {
   }
 
   return { isClosed, send, close: closeAsync, ee, accepted }
+}
+
+// Install listeners before requesting the next block, and release all three
+// when any one of them fires. Streams can remain open for many blocks.
+export async function* lazyBlocks<T>(
+  ee: Emittery<SocketEmitMapBase & { block: T }>,
+  isClosed: () => boolean,
+  sendNext: () => void,
+): AsyncGenerator<T> {
+  while (!isClosed()) {
+    const next = Promise.withResolvers<IteratorResult<T, void>>()
+    const offBlock = ee.on('block', (value) => next.resolve({ done: false, value }))
+    const offClose = ee.on('close', () => next.resolve({ done: true, value: undefined }))
+    const offError = ee.on('error', next.reject)
+    let result: IteratorResult<T, void>
+    try {
+      sendNext()
+      result = await next.promise
+    } finally {
+      offBlock()
+      offClose()
+      offError()
+    }
+    if (result.done) return
+    yield result.value
+  }
 }

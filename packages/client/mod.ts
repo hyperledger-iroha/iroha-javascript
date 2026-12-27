@@ -3,6 +3,14 @@
  *
  * The primary functionality is exposed via the {@linkcode Client}.
  *
+ * ## Decoding responses
+ *
+ * If a Torii message cannot be decoded, {@linkcode ResponseDecodeError} identifies the endpoint
+ * and expected data type. Inspect `cause` for the original decoder error. Check the peer revision
+ * against [the SDK compatibility table](https://jsr.io/@iroha/core#iroha-compatibility).
+ * On a WebSocket stream, subscribe to `ee.on('error', listener)` to receive these errors.
+ * A pending block read or transaction confirmation also rejects on a stream error.
+ *
  * ## WebSocket Support
  *
  * Some APIs (e.g. {@linkcode Client#events}, {@linkcode Client#blocks}) require {@link WebSocket} support.
@@ -214,7 +222,9 @@
  * async function test() {
  *   const result = await api.health()
  *
- *   assertEquals(result.kind, 'ok')
+ *   assertEquals(result.kind, 'healthy')
+ *   const version = await api.version()
+ *   console.log('Block API version', version)
  * }
  * ```
  *

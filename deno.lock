@@ -64,7 +64,6 @@
     "npm:json5@*": "2.2.3",
     "npm:listhen@^1.9.0": "1.9.0",
     "npm:npm-run-all@^4.1.5": "4.1.5",
-    "npm:p-defer@^4.0.1": "4.0.1",
     "npm:remeda@^2.20.1": "2.20.1",
     "npm:sass@^1.52.1": "1.93.2",
     "npm:tempy@^3.1.0": "3.1.0",
@@ -2496,9 +2495,6 @@
         "safe-push-apply"
       ]
     },
-    "p-defer@4.0.1": {
-      "integrity": "sha512-Mr5KC5efvAK5VUptYEIopP1bakB85k2IWXaRC0rsh1uwn1L6M0LVml8OIQ4Gudg4oyZakf7FmeRLkMMtZW1i5A=="
-    },
     "p-map@4.0.0": {
       "integrity": "sha512-/bjOqmgETBYB5BoEeGVea8dmvHb2m9GLy1E9W43yeyfP6QQCZGFNa+XRceJEuDB6zqr+gKpIAmlLebMpykw/MQ==",
       "dependencies": [
@@ -3494,8 +3490,7 @@
     "members": {
       "packages/client": {
         "dependencies": [
-          "npm:emittery@^1.1.0",
-          "npm:p-defer@^4.0.1"
+          "npm:emittery@^1.1.0"
         ]
       },
       "packages/client-web-socket-node": {

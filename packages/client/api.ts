@@ -14,8 +14,14 @@ import {
   ENDPOINT_TRANSACTION,
   HEALTHY_RESPONSE,
 } from './const.ts'
+import { decodeResponse } from './decode.ts'
+import { getApiVersion, type HttpTransport, jsonResponse, ResponseError } from './http.ts'
 import { urlJoinPath } from './util.ts'
+
 import type { PartialDeep } from 'type-fest'
+
+export { ResponseDecodeError } from './decode.ts'
+export { type Fetch, HttpTransport, ResponseError } from './http.ts'
 
 /**
  * Peer information returned from {@link TelemetryAPI.peers}
@@ -70,48 +76,7 @@ type PeerGetConfigRaw = {
 
 export type PeerSetConfig = PartialDeep<Pick<PeerGetConfig, 'logger'>>
 
-export type Fetch = typeof fetch
-
 export type HealthResult = VariantUnit<'healthy'> | Variant<'error', unknown>
-
-export class ResponseError extends Error {
-  public static async assertStatus(response: Response, status: number) {
-    if (response.status !== status) {
-      let message = 'got an error response'
-      if (/text\/plain/.test(response.headers.get('content-type') ?? '')) {
-        message = await response.text()
-      }
-      throw new ResponseError(response, message)
-    }
-  }
-
-  public constructor(response: Response, message: string) {
-    super(`${response.status} (${response.statusText}): ${message}`)
-  }
-}
-
-/**
- * Adapter for HTTP requests made by various methods.
- */
-export class HttpTransport {
-  public readonly toriiBaseURL: URL
-  private readonly fetch: Fetch
-
-  /**
-   * @param toriiBaseURL URL of Torii (Iroha API Gateway)
-   * @param fetch `fetch` implementation for environments where it is not available natively.
-   * For example, you might need to use `node-fetch` or `undici` in older versions of Node.js.
-   */
-  public constructor(toriiBaseURL: URL, fetch?: Fetch) {
-    this.toriiBaseURL = toriiBaseURL
-    this.fetch = fetch ?? globalThis.fetch
-  }
-
-  public getFetch(): Fetch {
-    // this is needed to avoid an issue when `Window.fetch` is called with `this` object not being `Window`
-    return this.fetch
-  }
-}
 
 /**
  * Lower-level client to interact with Iroha HTTP APIs.
@@ -153,6 +118,14 @@ export class MainAPI {
     return { kind: 'healthy' }
   }
 
+  /**
+   * Read the API version of the latest committed block from `GET /api_version`.
+   * This is a numeric wire version, separate from the server release string.
+   */
+  public version(): Promise<number> {
+    return getApiVersion(this.http)
+  }
+
   public async transaction(transaction: dm.SignedTransaction): Promise<void> {
     const bytes = getCodec(dm.SignedTransaction).encode(transaction)
     const response = await this.http.getFetch()(urlJoinPath(this.http.toriiBaseURL, ENDPOINT_TRANSACTION), {
@@ -180,9 +153,7 @@ export class MainAPI {
   public async getConfig(): Promise<PeerGetConfig> {
     const response = await this.http.getFetch()(urlJoinPath(this.http.toriiBaseURL, ENDPOINT_CONFIGURATION))
     await ResponseError.assertStatus(response, 200)
-    // TODO: use schema parser e.g. zod?
-    const raw: PeerGetConfigRaw = await response.json()
-    return {
+    return jsonResponse<PeerGetConfigRaw, PeerGetConfig>(response, ENDPOINT_CONFIGURATION, (raw) => ({
       publicKey: dm.PublicKey.fromMultihash(raw.public_key),
       logger: raw.logger,
       network: {
@@ -192,7 +163,7 @@ export class MainAPI {
         transactionGossipPeriod: dm.Duration.fromMillis(raw.network.transaction_gossip_period_ms),
       },
       queue: raw.queue,
-    }
+    }))
   }
 
   public async setConfig(config: PeerSetConfig): Promise<void> {
@@ -212,7 +183,7 @@ export class MainAPI {
   public async schema(): Promise<DataModelSchema> {
     const response = await this.http.getFetch()(urlJoinPath(this.http.toriiBaseURL, ENDPOINT_SCHEMA))
     await ResponseError.assertStatus(response, 200)
-    return response.json()
+    return jsonResponse<DataModelSchema, DataModelSchema>(response, ENDPOINT_SCHEMA, (schema) => schema)
   }
 
   public peers(): Promise<PeerJson[]> {
@@ -223,10 +194,18 @@ export class MainAPI {
 async function handleQueryResponse(resp: Response): Promise<dm.QueryResponse> {
   if (resp.status === 200) {
     const bytes = await resp.arrayBuffer()
-    return getCodec(dm.QueryResponse).decode(new Uint8Array(bytes))
+    return decodeResponse(
+      ENDPOINT_QUERY,
+      'QueryResponse',
+      () => getCodec(dm.QueryResponse).decode(new Uint8Array(bytes)),
+    )
   } else if (resp.status >= 400 && resp.status < 500) {
     const bytes = await resp.arrayBuffer()
-    const error = getCodec(dm.ValidationFail).decode(new Uint8Array(bytes))
+    const error = decodeResponse(
+      ENDPOINT_QUERY,
+      'ValidationFail',
+      () => getCodec(dm.ValidationFail).decode(new Uint8Array(bytes)),
+    )
     throw new QueryValidationError(error)
   }
   throw new Error(`unexpected response from Iroha: ${resp.status} ${resp.statusText}`)
@@ -256,7 +235,8 @@ export class TelemetryAPI {
       headers: { accept: CONTENT_TYPE_SCALE },
     })
     await ResponseError.assertStatus(response, 200)
-    return response.arrayBuffer().then((buffer) => getCodec(dm.Status).decode(new Uint8Array(buffer)))
+    const buffer = await response.arrayBuffer()
+    return decodeResponse(ENDPOINT_STATUS, 'Status', () => getCodec(dm.Status).decode(new Uint8Array(buffer)))
   }
 
   /**
@@ -276,8 +256,9 @@ export class TelemetryAPI {
 async function getPeers(http: HttpTransport) {
   const response = await http.getFetch()(urlJoinPath(http.toriiBaseURL, ENDPOINT_PEERS))
   await ResponseError.assertStatus(response, 200)
-  return response.json().then(
-    // array of strings in format `<pub key multihash>@<socket addr>`
+  return jsonResponse(
+    response,
+    ENDPOINT_PEERS, // array of strings in format `<pub key multihash>@<socket addr>`
     (ids: string[]) => {
       assert(Array.isArray(ids))
       return ids.map((id) => {

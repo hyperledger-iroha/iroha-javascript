@@ -1,4 +1,5 @@
 export const ENDPOINT_HEALTH = '/health'
+export const ENDPOINT_API_VERSION = '/api_version'
 export const ENDPOINT_TRANSACTION = '/transaction'
 export const ENDPOINT_QUERY = '/query'
 export const ENDPOINT_CONFIGURATION = '/configuration'

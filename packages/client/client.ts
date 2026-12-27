@@ -1,7 +1,6 @@
 import type { PrivateKey } from '@iroha/core/crypto'
 import * as types from '@iroha/core/data-model'
 import type { Except } from 'type-fest'
-import defer from 'p-defer'
 import { buildTransactionPayload, signTransaction, transactionHash, type TransactionPayloadParams } from '@iroha/core'
 
 import { type Fetch, HttpTransport, MainAPI } from './api.ts'
@@ -51,6 +50,10 @@ export interface SubmitParams {
    * @default false
    */
   verify?: boolean
+  /**
+   * Stop waiting for confirmation. A signal aborted before submission prevents
+   * the request. Aborting after the request starts cannot revoke a submitted transaction.
+   */
   verifyAbort?: AbortSignal
 }
 
@@ -175,7 +178,7 @@ export class TransactionHandle {
 
   public async submit(params?: SubmitParams) {
     if (params?.verify) {
-      // const hash = transactionHash(tx)
+      if (params.verifyAbort?.aborted) throw new Error('Aborted')
       const stream = await this.client.events({
         filters: [
           types.EventFilterBox.Pipeline.Transaction({
@@ -190,9 +193,8 @@ export class TransactionHandle {
         ],
       })
 
-      // TODO: replace with Promise.withResolvers
-      const confirmation = defer<void>()
-      stream.ee.on('event', (event) => {
+      const confirmation = Promise.withResolvers<void>()
+      const offEvent = stream.ee.on('event', (event) => {
         if (event.kind === 'Pipeline' && event.value.kind === 'Transaction') {
           const txEvent = event.value.value
           if (txEvent.status.kind === 'Approved') confirmation.resolve()
@@ -201,19 +203,24 @@ export class TransactionHandle {
           } else if (txEvent.status.kind === 'Expired') confirmation.reject(new TransactionExpiredError())
         }
       })
-      stream.ee.on('close', () => {
-        // FIXME: do not throw on `POST /transaction` rejection
+      const offClose = stream.ee.on('close', () => {
         confirmation.reject(new Error('Events stream was unexpectedly closed'))
       })
-      params.verifyAbort?.addEventListener('abort', () => {
-        confirmation.reject(new Error('Aborted'))
-      })
+      const offError = stream.ee.on('error', confirmation.reject)
+      const onAbort = () => confirmation.reject(new Error('Aborted'))
+      params.verifyAbort?.addEventListener('abort', onAbort)
 
       try {
-        await this.client.api.transaction(this.tx)
-        await confirmation.promise
+        if (params.verifyAbort?.aborted) throw new Error('Aborted')
+        if (stream.isClosed()) throw new Error('Events stream was unexpectedly closed')
+        // Observe both promises immediately, even when the stream fails before the POST completes.
+        await Promise.all([this.client.api.transaction(this.tx), confirmation.promise])
       } finally {
-        stream.stop()
+        offClose()
+        offError()
+        offEvent()
+        params.verifyAbort?.removeEventListener('abort', onAbort)
+        await stream.stop()
       }
     } else {
       await this.client.api.transaction(this.tx)

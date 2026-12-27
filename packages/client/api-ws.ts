@@ -3,9 +3,9 @@ import * as dm from '@iroha/core/data-model'
 import { getCodec } from '@iroha/core'
 import { ENDPOINT_BLOCKS_STREAM, ENDPOINT_EVENTS } from './const.ts'
 import type { SocketEmitMapBase } from './util.ts'
-import { setupWebSocket } from './util.ts'
+import { lazyBlocks, setupWebSocket } from './util.ts'
 import { type IsomorphicWebSocketAdapter, nativeWS } from './web-socket/mod.ts'
-import pDefer from 'p-defer'
+import { socketDecoder } from './decode.ts'
 
 /**
  * Lower-level client
@@ -50,16 +50,26 @@ export class WebSocketAPI {
       )
     })
 
-    ee.on('message', (raw) => {
-      const block = getCodec(dm.BlockStreamMessage).decode(raw)
-      if (block.kind !== 'Block') throw new TypeError(`Expected a block, got BlockStreamMessage::${block.kind}`)
-      ee.emit('block', block.value)
-    })
+    ee.on(
+      'message',
+      socketDecoder(
+        ENDPOINT_BLOCKS_STREAM,
+        'BlockStreamMessage',
+        (raw) => {
+          const block = getCodec(dm.BlockStreamMessage).decode(raw)
+          if (block.kind !== 'Block') throw new TypeError(`Expected a block, got BlockStreamMessage::${block.kind}`)
+          return block.value
+        },
+        (block) => ee.emit('block', block),
+        (error) => ee.emit('error', error),
+      ),
+    )
 
     await accepted()
 
     const stream = lazyBlocks(
       ee,
+      isClosed,
       () => sendRaw(getCodec(dm.BlockStreamMessage).encode(dm.BlockStreamMessage.Next).buffer),
     )
 
@@ -90,10 +100,16 @@ export class WebSocketAPI {
       sendRaw(getCodec(dm.EventSubscriptionRequest).encode({ filters: params?.filters ?? [] }).buffer)
     })
 
-    ee.on('message', (raw) => {
-      const event = getCodec(dm.EventBox).decode(raw)
-      ee.emit('event', event)
-    })
+    ee.on(
+      'message',
+      socketDecoder(
+        ENDPOINT_EVENTS,
+        'EventBox',
+        (raw) => getCodec(dm.EventBox).decode(raw),
+        (event) => ee.emit('event', event),
+        (error) => ee.emit('error', error),
+      ),
+    )
 
     await accepted()
 
@@ -104,24 +120,6 @@ export class WebSocketAPI {
         ee as any,
       isClosed,
     }
-  }
-}
-
-async function* lazyBlocks(
-  ee: Emittery<BlocksStreamEmitteryMap>,
-  sendNext: () => void,
-): AsyncGenerator<dm.SignedBlock> {
-  while (true) {
-    sendNext()
-
-    const resultDeferred = pDefer<{ t: 'cont'; block: dm.SignedBlock } | { t: 'halt' }>()
-
-    ee.once('close').then(() => resultDeferred.resolve({ t: 'halt' }))
-    ee.once('block').then((block) => resultDeferred.resolve({ t: 'cont', block }))
-
-    const result = await resultDeferred.promise
-    if (result.t === 'cont') yield result.block
-    else return
   }
 }
 
