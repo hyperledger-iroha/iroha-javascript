@@ -26,6 +26,24 @@
  * assertEquals(decoded, value)
  * ```
  *
+ * ## Decimal amounts
+ *
+ * Use {@linkcode Decimal} for exact decimal text. Asset instructions and
+ * the {@linkcode Numeric} codec accept it directly. Wrap a decoded value
+ * with `new Decimal(value)` to format or compare it.
+ *
+ * ```ts
+ * import { getCodec } from '@iroha/core'
+ * import { Decimal, Numeric } from '@iroha/core/data-model'
+ * import { assertEquals } from '@std/assert/equals'
+ *
+ * const amount = Decimal.parse('19.040')
+ * const codec = getCodec(Numeric)
+ * const decoded = codec.decode(codec.encode(amount))
+ * assertEquals(decoded, { mantissa: 19040n, scale: 3n })
+ * assertEquals(new Decimal(decoded).toString(), '19.040')
+ * ```
+ *
  * ## Enumerations
  *
  * The data model contains many enumeration (i.e. discriminated unions), represented either as {@linkcode Variant}
@@ -75,6 +93,7 @@
 
 export * from './primitives.ts'
 export * from './compound.ts'
+export { Decimal } from './decimal.ts'
 export * from './types.generated.ts'
 export * from './prototypes.generated.ts'
 export { Hash, KeyPair, PrivateKey, PublicKey, Signature } from '../crypto/mod.ts'
