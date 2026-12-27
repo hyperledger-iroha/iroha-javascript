@@ -14,6 +14,7 @@ import {
 import type { IsomorphicWebSocketAdapter } from './web-socket/mod.ts'
 import { FindAPI } from './find-api.generated.ts'
 import { QueryExecutor } from './query.ts'
+import { deferred } from './util.ts'
 
 export { FindAPI }
 
@@ -193,7 +194,7 @@ export class TransactionHandle {
         ],
       })
 
-      const confirmation = Promise.withResolvers<void>()
+      const confirmation = deferred<void>()
       const offEvent = stream.ee.on('event', (event) => {
         if (event.kind === 'Pipeline' && event.value.kind === 'Transaction') {
           const txEvent = event.value.value

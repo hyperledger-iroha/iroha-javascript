@@ -2,11 +2,37 @@ import { assertEquals, assertRejects, assertStrictEquals, assertThrows } from '@
 import { describe, test } from '@std/testing/bdd'
 import Emittery from 'emittery'
 import { ResponseDecodeError, socketDecoder } from './decode.ts'
-import { lazyBlocks, setupWebSocket, type SocketEmitMapBase } from './util.ts'
+import { deferred, lazyBlocks, setupWebSocket, type SocketEmitMapBase } from './util.ts'
 
 const closed = { code: 1000, reason: '', wasClean: true }
 
+test('a pending confirmation can complete without a value or reject with the original error', async () => {
+  const approved = deferred<void>()
+  approved.resolve()
+  assertEquals(await approved.promise, undefined)
+
+  const rejected = deferred<void>()
+  const cause = new Error('rejected')
+  rejected.reject(cause)
+  assertStrictEquals(await assertRejects(() => rejected.promise), cause)
+})
+
 describe('block stream', () => {
+  test('can request a block in browsers without Promise.withResolvers', async () => {
+    const ee = new Emittery<SocketEmitMapBase & { block: number }>()
+    const stream = lazyBlocks(ee, () => false, () => ee.emit('block', 1))
+    const original = Object.getOwnPropertyDescriptor(Promise, 'withResolvers')
+    let pending: Promise<IteratorResult<number>>
+    try {
+      Reflect.deleteProperty(Promise, 'withResolvers')
+      pending = stream.next()
+    } finally {
+      if (original) Object.defineProperty(Promise, 'withResolvers', original)
+    }
+    assertEquals(await pending, { done: false, value: 1 })
+    assertEquals(ee.listenerCount(), 0)
+  })
+
   test('installs listeners before sending and removes all of them after each block', async () => {
     const ee = new Emittery<SocketEmitMapBase & { block: number }>()
     let count = 0

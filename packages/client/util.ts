@@ -91,6 +91,18 @@ export function setupWebSocket<EmitMap extends SocketEmitMapBase>(params: {
   return { isClosed, send, close: closeAsync, ee, accepted }
 }
 
+// Browser clients can run on engines without Promise.withResolvers.
+// The Promise constructor calls its executor synchronously.
+export function deferred<T>() {
+  let resolve!: (value: T) => void
+  let reject!: (reason: unknown) => void
+  const promise = new Promise<T>((onResolve, onReject) => {
+    resolve = onResolve
+    reject = onReject
+  })
+  return { promise, resolve, reject }
+}
+
 // Install listeners before requesting the next block, and release all three
 // when any one of them fires. Streams can remain open for many blocks.
 export async function* lazyBlocks<T>(
@@ -99,7 +111,7 @@ export async function* lazyBlocks<T>(
   sendNext: () => void,
 ): AsyncGenerator<T> {
   while (!isClosed()) {
-    const next = Promise.withResolvers<IteratorResult<T, void>>()
+    const next = deferred<IteratorResult<T, void>>()
     const offBlock = ee.on('block', (value) => next.resolve({ done: false, value }))
     const offClose = ee.on('close', () => next.resolve({ done: true, value: undefined }))
     const offError = ee.on('error', next.reject)
