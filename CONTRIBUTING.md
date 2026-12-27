@@ -24,7 +24,7 @@ For this project to function, you must link Iroha repository. There are two ways
 **Clone Iroha repository:**
 
 ```sh
-deno task prep:iroha --git https://github.com/hyperledger-iroha/iroha.git --git-rev v2.0.0-rc.1.0
+deno task prep:iroha --git https://github.com/hyperledger-iroha/iroha.git --git-rev 884f870a791994cccd62da5febf246a1705eeb48
 ```
 
 **Symlink to a local path:**
@@ -58,7 +58,15 @@ You can add this to `.git/hooks/pre-commit`:
 deno task ok
 ```
 
-## Preview Docs
+## Preview API documentation
+
+After the pull request checks pass, download `iroha-js-api-docs-<PR number>` from the workflow run's artifacts. Extract
+it and open `index.html`. The preview includes all public entry points of the core, client and Node WebSocket packages.
+Artifacts expire after 14 days.
+
+To generate the same preview locally after linking Iroha, run `deno task docs` and open `docs/index.html`.
+
+### Watch one package
 
 You can `cd` into a package directory (e.g. `packages/core`) and run these commands in parallel (requires `watchexec`
 and `jq` tools):
