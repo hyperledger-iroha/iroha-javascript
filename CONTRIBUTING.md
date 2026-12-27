@@ -60,9 +60,9 @@ deno task ok
 
 ## Preview API documentation
 
-After the pull request checks pass, download `iroha-js-api-docs-<PR number>` from the workflow run's artifacts. Extract
-it and open `index.html`. The preview includes all public entry points of the core, client and Node WebSocket packages.
-Artifacts expire after 14 days.
+Download `iroha-js-api-docs-<PR number>` from the workflow run's artifacts within 14 days. Unzip the download, then run
+`tar -xzf iroha-js-api-docs.tar.gz` on a case-sensitive filesystem that supports angle brackets in filenames. Open
+`docs/index.html` to browse the public entry points of the core, client and Node WebSocket packages.
 
 To generate the same preview locally after linking Iroha, run `deno task docs` and open `docs/index.html`.
 

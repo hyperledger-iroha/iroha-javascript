@@ -96,11 +96,16 @@ jobs:
           corepack enable pnpm
       - run: deno task ok
       - name: Generate API documentation for this pull request
-        run: deno task docs
+        run: |
+          deno task docs
+          test -s docs/index.html
+          # Deno generates paths with angle brackets and case-sensitive names.
+          tar -czf "$RUNNER_TEMP/iroha-js-api-docs.tar.gz" docs
       - uses: actions/upload-artifact@v4
         with:
           name: iroha-js-api-docs-${{ github.event.pull_request.number }}
-          path: docs/
+          path: ${{ runner.temp }}/iroha-js-api-docs.tar.gz
+          compression-level: 0
           if-no-files-found: error
           retention-days: 14
 
