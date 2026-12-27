@@ -84,6 +84,7 @@ export class WebSocketAPI {
   }
 
   public async events(params?: SetupEventsParams): Promise<SetupEventsReturn> {
+    if (params?.connectAbort?.aborted) throw new Error('Aborted')
     const {
       ee,
       isClosed,
@@ -97,6 +98,7 @@ export class WebSocketAPI {
     })
 
     ee.on('open', () => {
+      if (params?.connectAbort?.aborted) return
       sendRaw(getCodec(dm.EventSubscriptionRequest).encode({ filters: params?.filters ?? [] }).buffer)
     })
 
@@ -111,7 +113,7 @@ export class WebSocketAPI {
       ),
     )
 
-    await accepted()
+    await accepted(params?.connectAbort)
 
     return {
       stop: close,
@@ -144,6 +146,8 @@ export interface EventsEmitteryMap extends SocketEmitMapBase {
 
 export interface SetupEventsParams {
   filters?: dm.EventFilterBox[]
+  /** Cancel the connection attempt. Use `stop()` to close an established stream. */
+  connectAbort?: AbortSignal
 }
 
 export interface SetupEventsReturn {

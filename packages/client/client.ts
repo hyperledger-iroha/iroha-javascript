@@ -52,8 +52,10 @@ export interface SubmitParams {
    */
   verify?: boolean
   /**
-   * Stop waiting for confirmation. A signal aborted before submission prevents
-   * the request. Aborting after the request starts cannot revoke a submitted transaction.
+   * With `verify: true`, stop waiting for the event connection or confirmation.
+   * For example, pass `AbortSignal.timeout(30_000)` to bound the wait for a
+   * pending transaction. Aborting before submission prevents the request.
+   * Aborting after submission cannot revoke the transaction.
    */
   verifyAbort?: AbortSignal
 }
@@ -181,6 +183,7 @@ export class TransactionHandle {
     if (params?.verify) {
       if (params.verifyAbort?.aborted) throw new Error('Aborted')
       const stream = await this.client.events({
+        connectAbort: params.verifyAbort,
         filters: [
           types.EventFilterBox.Pipeline.Transaction({
             hash: this.txHash,

@@ -112,3 +112,56 @@ test('socket decoding does not mislabel downstream listener errors', () => {
   })
   assertStrictEquals(assertThrows(() => handle(new Uint8Array(2))), failure)
 })
+
+test('aborting a stalled handshake releases its listeners without waiting for a close frame', async () => {
+  const controller = new AbortController()
+  let closes = 0
+  const socket = setupWebSocket({
+    baseURL: new URL('http://example.org'),
+    endpoint: '/events',
+    adapter: {
+      initWebSocket() {
+        return {
+          send() {},
+          isClosed: () => false,
+          close: () => {
+            closes++
+          },
+        }
+      },
+    },
+  })
+  const pending = socket.accepted(controller.signal)
+  controller.abort()
+  await assertRejects(() => pending, Error, 'Aborted')
+  assertEquals(closes, 1)
+  assertEquals(socket.ee.listenerCount(), 0)
+})
+
+test('aborting after the handshake does not stop an established subscription', async () => {
+  const controller = new AbortController()
+  let closes = 0
+  const socket = setupWebSocket({
+    baseURL: new URL('http://example.org'),
+    endpoint: '/events',
+    adapter: {
+      initWebSocket({ onopen, onclose }) {
+        onopen({ type: 'open' })
+        return {
+          send() {},
+          isClosed: () => false,
+          close: () => {
+            closes++
+            onclose(closed)
+          },
+        }
+      },
+    },
+  })
+  await socket.accepted(controller.signal)
+  controller.abort()
+  assertEquals(closes, 0)
+  await socket.close()
+  assertEquals(closes, 1)
+  assertEquals(socket.ee.listenerCount(), 0)
+})

@@ -43,7 +43,7 @@ export function setupWebSocket<EmitMap extends SocketEmitMapBase>(params: {
   isClosed: () => boolean
   send: (data: SendData) => void
   close: () => Promise<void>
-  accepted: () => Promise<void>
+  accepted: (signal?: AbortSignal) => Promise<void>
 } {
   // const debug = params.parentDebugger.extend('websocket')
   const url = urlJoinPath(transformProtocolInUrlFromHttpToWs(params.baseURL), params.endpoint)
@@ -81,11 +81,25 @@ export function setupWebSocket<EmitMap extends SocketEmitMapBase>(params: {
     await onceClosed
   }
 
-  async function accepted() {
-    return new Promise<void>((resolve, reject) => {
-      onceOpened.then(() => resolve())
-      onceClosed.then(() => reject(new Error('Handshake acquiring failed - connection closed')))
-    })
+  async function accepted(signal?: AbortSignal) {
+    const handshake = deferred<void>()
+    const onAbort = () => handshake.reject(new Error('Aborted'))
+    signal?.addEventListener('abort', onAbort)
+    try {
+      if (signal?.aborted) onAbort()
+      onceOpened.then(() => handshake.resolve())
+      onceClosed.then(() => handshake.reject(new Error('Handshake acquiring failed - connection closed')))
+      await handshake.promise
+    } catch (error) {
+      onceOpened.off()
+      onceClosed.off()
+      // A stalled handshake may never receive a close frame. Initiate shutdown
+      // without waiting for a peer response before reporting cancellation.
+      if (signal?.aborted && !isClosed()) close()
+      throw error
+    } finally {
+      signal?.removeEventListener('abort', onAbort)
+    }
   }
 
   return { isClosed, send, close: closeAsync, ee, accepted }
