@@ -54,7 +54,6 @@
     "npm:cypress@^13.12.0": "13.17.0_enquirer@2.4.1",
     "npm:debug@^4.4.0": "4.4.3",
     "npm:dprint-node@^1.0.8": "1.0.8",
-    "npm:emittery@^1.1.0": "1.1.0",
     "npm:esbuild@~0.24.2": "0.24.2",
     "npm:fast-equals@^5.3.2": "5.3.2",
     "npm:get-port@^7.1.0": "7.1.0",
@@ -1481,9 +1480,6 @@
         "jsbn",
         "safer-buffer"
       ]
-    },
-    "emittery@1.1.0": {
-      "integrity": "sha512-rsX7ktqARv/6UQDgMaLfIqUWAEzzbCQiVh7V9rhDXp6c37yoJcks12NVD+XPkgl4AEavmNhVfrhGoqYwIsMYYA=="
     },
     "emoji-regex@8.0.0": {
       "integrity": "sha512-MSjYzcWNOA0ewAHpz0MxpYFvwg6yjy1NG3xteoqz644VCo/RPgnr1/GGt+ic3iJTzQ8Eu3TdM14SawnVUmGE6A=="
@@ -3488,11 +3484,6 @@
       "npm:zx@^8.3.2"
     ],
     "members": {
-      "packages/client": {
-        "dependencies": [
-          "npm:emittery@^1.1.0"
-        ]
-      },
       "packages/client-web-socket-node": {
         "dependencies": [
           "npm:ws@^8.18.0"

@@ -4,8 +4,5 @@
   "exports": {
     ".": "./mod.ts",
     "./web-socket": "./web-socket/mod.ts"
-  },
-  "imports": {
-    "emittery": "npm:emittery@^1.1.0"
   }
 }

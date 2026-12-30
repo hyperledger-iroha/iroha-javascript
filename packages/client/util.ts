@@ -1,6 +1,6 @@
 import type { CloseEvent, Event as WsEvent, IsomorphicWebSocketAdapter, SendData } from './web-socket/types.ts'
 // import type { Debugger } from 'debug'
-import Emittery from 'emittery'
+import { Emitter } from './emitter.ts'
 
 export function transformProtocolInUrlFromHttpToWs(url: URL): URL {
   const { protocol } = url
@@ -39,7 +39,7 @@ export function setupWebSocket<EmitMap extends SocketEmitMapBase>(params: {
   // parentDebugger: Debugger
   adapter: IsomorphicWebSocketAdapter
 }): {
-  ee: Emittery<EmitMap>
+  ee: Emitter<EmitMap>
   isClosed: () => boolean
   send: (data: SendData) => void
   close: () => Promise<void>
@@ -47,7 +47,7 @@ export function setupWebSocket<EmitMap extends SocketEmitMapBase>(params: {
 } {
   // const debug = params.parentDebugger.extend('websocket')
   const url = urlJoinPath(transformProtocolInUrlFromHttpToWs(params.baseURL), params.endpoint)
-  const ee = new Emittery<EmitMap>()
+  const ee = new Emitter<EmitMap>()
 
   const onceOpened = ee.once('open')
   const onceClosed = ee.once('close')
@@ -120,7 +120,7 @@ export function deferred<T>() {
 // Install listeners before requesting the next block, and release all three
 // when any one of them fires. Streams can remain open for many blocks.
 export async function* lazyBlocks<T>(
-  ee: Emittery<SocketEmitMapBase & { block: T }>,
+  ee: Emitter<SocketEmitMapBase & { block: T }>,
   isClosed: () => boolean,
   sendNext: () => void,
 ): AsyncGenerator<T> {

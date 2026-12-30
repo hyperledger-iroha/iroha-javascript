@@ -1,7 +1,7 @@
-import type Emittery from 'emittery'
 import * as dm from '@iroha/core/data-model'
 import { getCodec } from '@iroha/core'
 import { ENDPOINT_BLOCKS_STREAM, ENDPOINT_EVENTS } from './const.ts'
+import type { Emitter } from './emitter.ts'
 import type { SocketEmitMapBase } from './util.ts'
 import { lazyBlocks, setupWebSocket } from './util.ts'
 import { type IsomorphicWebSocketAdapter, nativeWS } from './web-socket/mod.ts'
@@ -75,9 +75,7 @@ export class WebSocketAPI {
 
     return {
       stream,
-      ee:
-        // Emittery typing bug
-        ee as unknown as Emittery<BlocksStreamEmitteryMap>,
+      ee,
       stop: close,
       isClosed,
     }
@@ -117,9 +115,7 @@ export class WebSocketAPI {
 
     return {
       stop: close,
-      ee:
-        // Emittery typing bug :<
-        ee as any,
+      ee,
       isClosed,
     }
   }
@@ -137,7 +133,7 @@ export interface SetupBlocksStreamReturn {
   stream: AsyncGenerator<dm.SignedBlock>
   stop: () => Promise<void>
   isClosed: () => boolean
-  ee: Emittery<BlocksStreamEmitteryMap>
+  ee: Emitter<BlocksStreamEmitteryMap>
 }
 
 export interface EventsEmitteryMap extends SocketEmitMapBase {
@@ -153,5 +149,5 @@ export interface SetupEventsParams {
 export interface SetupEventsReturn {
   stop: () => Promise<void>
   isClosed: () => boolean
-  ee: Emittery<EventsEmitteryMap>
+  ee: Emitter<EventsEmitteryMap>
 }

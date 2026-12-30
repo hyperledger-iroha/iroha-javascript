@@ -1,11 +1,11 @@
 import { describe, test } from '@std/testing/bdd'
 import { expect, fn } from '@std/expect'
-import Emittery from 'emittery'
 
 import * as dm from '@iroha/core/data-model'
 import { HttpTransport, MainAPI, ResponseDecodeError } from './api.ts'
 import type { EventsEmitteryMap } from './api-ws.ts'
 import { Client } from './client.ts'
+import { Emitter } from './emitter.ts'
 import { deferred } from './util.ts'
 
 describe('HTTP Transport', () => {
@@ -78,7 +78,7 @@ describe('cancelling verification after the stream opens', () => {
       chain: '00000000-0000-0000-0000-000000000000',
       toriiBaseURL: new URL('http://example.org'),
     })
-    const ee = new Emittery<EventsEmitteryMap>()
+    const ee = new Emitter<EventsEmitteryMap>()
     const posted = deferred<void>()
     const response = deferred<void>()
     const stopping = deferred<void>()

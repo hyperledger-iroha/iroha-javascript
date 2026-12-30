@@ -1,7 +1,7 @@
 import { assertEquals, assertRejects, assertStrictEquals, assertThrows } from '@std/assert'
 import { describe, test } from '@std/testing/bdd'
-import Emittery from 'emittery'
 import { ResponseDecodeError, socketDecoder } from './decode.ts'
+import { Emitter } from './emitter.ts'
 import { deferred, lazyBlocks, setupWebSocket, type SocketEmitMapBase } from './util.ts'
 
 const closed = { code: 1000, reason: '', wasClean: true }
@@ -19,7 +19,7 @@ test('a pending confirmation can complete without a value or reject with the ori
 
 describe('block stream', () => {
   test('can request a block in browsers without Promise.withResolvers', async () => {
-    const ee = new Emittery<SocketEmitMapBase & { block: number }>()
+    const ee = new Emitter<SocketEmitMapBase & { block: number }>()
     const stream = lazyBlocks(ee, () => false, () => ee.emit('block', 1))
     const original = Object.getOwnPropertyDescriptor(Promise, 'withResolvers')
     let pending: Promise<IteratorResult<number>>
@@ -34,7 +34,7 @@ describe('block stream', () => {
   })
 
   test('installs listeners before sending and removes all of them after each block', async () => {
-    const ee = new Emittery<SocketEmitMapBase & { block: number }>()
+    const ee = new Emitter<SocketEmitMapBase & { block: number }>()
     let count = 0
     let isClosed = false
     const stream = lazyBlocks(ee, () => isClosed, () => {
@@ -53,14 +53,14 @@ describe('block stream', () => {
   })
 
   test('stops on close and releases the pending block listener', async () => {
-    const ee = new Emittery<SocketEmitMapBase & { block: number }>()
+    const ee = new Emitter<SocketEmitMapBase & { block: number }>()
     const stream = lazyBlocks(ee, () => false, () => ee.emit('close', closed))
     assertEquals(await stream.next(), { done: true, value: undefined })
     assertEquals(ee.listenerCount(), 0)
   })
 
   test('rejects a pending read with the original decoder failure as the cause', async () => {
-    const ee = new Emittery<SocketEmitMapBase & { block: number }>()
+    const ee = new Emitter<SocketEmitMapBase & { block: number }>()
     const cause = new TypeError('unexpected message')
     const handle = socketDecoder(
       '/block/stream',
@@ -78,7 +78,7 @@ describe('block stream', () => {
   })
 
   test('removes listeners on send failure', async () => {
-    const ee = new Emittery<SocketEmitMapBase & { block: number }>()
+    const ee = new Emitter<SocketEmitMapBase & { block: number }>()
     const stream = lazyBlocks(ee, () => false, () => {
       throw new Error('send failed')
     })
