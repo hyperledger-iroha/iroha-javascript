@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 
 import type { JsonValue } from 'type-fest'
-import { Client, TransactionRejectedError } from '@iroha/client'
+import { Client, QueryValidationError, TransactionRejectedError } from '@iroha/client'
 import { getCodec } from '@iroha/core'
 import { Bytes } from '@iroha/core/crypto'
 import * as dm from '@iroha/core/data-model'
@@ -19,6 +19,13 @@ function randomAccount() {
 /** The default executor reads multisignature instructions from the JSON payload of a custom instruction. */
 function multisig(payload: JsonValue) {
   return dm.InstructionBox.Custom({ payload: dm.Json.fromValue(payload) })
+}
+
+/** A peer rejects a query that selects a metadata key which does not exist. */
+function isMissingKey(error: unknown, key: string) {
+  if (!(error instanceof QueryValidationError) || error.reason.kind !== 'QueryFailed') return false
+  const { reason: { value: fail } } = error
+  return fail.kind === 'Find' && fail.value.kind === 'MetadataKey' && fail.value.value.value === key
 }
 
 test('a shared account pays once two of its three signatories approve', async () => {
@@ -48,6 +55,10 @@ test('a shared account pays once two of its three signatories approve', async ()
       .filterWith((account) => dm.CompoundPredicate.Atom(account.id.equals(treasury.id)))
       .selectWith((account) => account.metadata.key(new dm.Name(key)))
       .executeAll()
+      .catch((error) => {
+        if (isMissingKey(error, key)) return []
+        throw error
+      })
     return values.map((value) => value.asValue())
   }
 
