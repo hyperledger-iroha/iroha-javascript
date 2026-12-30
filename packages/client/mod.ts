@@ -140,6 +140,54 @@
  *
  * This function mints 100 of _something_ of the given asset `definition` to the given `account`.
  *
+ * @example Pay from a multisignature account
+ *
+ * ```ts
+ * import type { Client } from '@iroha/client'
+ * import { getCodec } from '@iroha/core'
+ * import { Bytes } from '@iroha/core/crypto'
+ * import * as types from '@iroha/core/data-model'
+ *
+ * const multisig = (payload: Record<string, any>) => types.InstructionBox.Custom({ payload: types.Json.fromValue(payload) })
+ *
+ * // Submitted by the owner of the domain. The signatories must already have accounts.
+ * async function register(owner: Client, account: types.AccountId, signatories: types.AccountId[]) {
+ *   const spec = {
+ *     // each signatory has a weight
+ *     signatories: Object.fromEntries(signatories.map((id) => [id.toJSON(), 1])),
+ *     // total weight of the approvals that executes a proposal
+ *     quorum: 2,
+ *     transaction_ttl_ms: 60 * 60 * 1000,
+ *   }
+ *   await owner.transaction(types.Executable.Instructions([
+ *     multisig({ Register: { account: account.toJSON(), spec } }),
+ *   ])).submit({ verify: true })
+ * }
+ *
+ * // Submitted by one signatory and counted as the first approval.
+ * async function propose(signatory: Client, source: types.AssetId, amount: types.Decimal, destination: types.AccountId) {
+ *   const account = source.account.toJSON()
+ *   const transfer = { source: source.toJSON(), object: amount.toJSON(), destination: destination.toJSON() }
+ *   await signatory.transaction(types.Executable.Instructions([
+ *     multisig({ Propose: { account, instructions: [{ Transfer: { Asset: transfer } }], transaction_ttl_ms: null } }),
+ *   ])).submit({ verify: true })
+ * }
+ *
+ * // Submitted by another signatory. Rebuild the same instructions to approve exactly what you have reviewed.
+ * async function approve(signatory: Client, source: types.AssetId, amount: types.Decimal, destination: types.AccountId) {
+ *   const instructions = [types.InstructionBox.Transfer.Asset({ source, object: amount, destination })]
+ *   const encoded = types.Vec.with(getCodec(types.InstructionBox)).encode(instructions)
+ *   const instructions_hash = types.Hash.hash(Bytes.array(encoded)).payload.hex()
+ *   await signatory.transaction(types.Executable.Instructions([
+ *     multisig({ Approve: { account: source.account.toJSON(), instructions_hash } }),
+ *   ])).submit({ verify: true })
+ * }
+ * ```
+ *
+ * The transfer runs as part of the approval that completes the quorum. Until then the proposal is stored in the
+ * metadata of the multisignature account under `multisig/proposals/<instructions hash>`. These instructions are
+ * provided by the default executor.
+ *
  * @example List domains, accounts, and assets
  *
  * ```ts
