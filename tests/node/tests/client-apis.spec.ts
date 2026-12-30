@@ -13,6 +13,12 @@ describe('Various API methods', () => {
     await expect(client.api.health()).resolves.toEqual({ kind: 'healthy' })
   })
 
+  test('reports the pinned peer’s signed block version', async () => {
+    const { client } = await usePeer()
+
+    await expect(client.api.version()).resolves.toBe(1)
+  })
+
   test('health check catches an error when there is no peer started', async () => {
     const result = await new MainAPI(new HttpTransport(new URL('http://localhost:8482'))).health()
 

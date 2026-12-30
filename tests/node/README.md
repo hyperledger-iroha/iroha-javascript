@@ -1,27 +1,24 @@
-# Client Node Integration Tests
+# Client integration tests
 
-This project is a collection of integration tests running from Node.js with actual Iroha peer.
+The Node.js suite runs under Vitest. It covers the HTTP transport, client operations against a local Iroha peer and
+codec compatibility with Kagami. After [linking Iroha](../../CONTRIBUTING.md#linking--building-iroha), run the suite
+from the repository root with `deno task test:integration:node`.
 
-## SDK Compatibility Matrix
+## Local transport tests
 
-Tests for [compatibility matrix](https://hyperledger.github.io/iroha-2-docs/reference/compatibility-matrix.html) are
-defined at [`compatibility` directory](./test/compatibility).
+These tests use ephemeral loopback servers and can run without building a peer. Install the workspace dependencies with
+`deno install`, then run either command from the repository root.
 
-The easiest way to run tests:
+```sh
+# Deno tests for the native and Node WebSocket adapters
+deno task test:integration:deno
 
-```shell
-# run these commands anywhere in the repo
-
-# install packages, once
-pnpm i
-
-# prepare artifacts for tests, once
-pnpm jake test:prepare-client-integration
-
-# run tests
-pnpm --filter client-test-node test
+# Node.js fetch and Torii API version decoding
+(cd tests/node && deno task test tests/http-transport.spec.ts)
 ```
 
-Allure reports are stored after tests run at `./allure-results` directory. **Note:** these reports contain _all_ tests,
-not only compatibility tests results. So, be sure to filter the results by their metadata before submitting them to
-TestOps.
+Both WebSocket adapters report text frames to error listeners, reject a pending read and continue to accept binary
+messages. The Deno task grants the Node `ws` package access to its two optional native module settings,
+`WS_NO_BUFFER_UTIL` and `WS_NO_UTF_8_VALIDATE`.
+
+The full `deno task test` workflow also runs both suites.

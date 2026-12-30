@@ -11,11 +11,14 @@ import { spawn } from 'node:child_process'
 
 import Debug from 'debug'
 import type { KeyPair } from '@iroha/core/crypto'
-import { assert } from '@std/assert'
 
 const debug = Debug('@iroha/test-peer')
 
-const GENESIS_CHECK_TIMEOUT = 3_000
+/**
+ * A cold peer compiles the executor before it commits genesis. On a busy CI runner that takes
+ * several seconds when a few peers start at once. The check returns as soon as genesis is committed.
+ */
+const GENESIS_CHECK_TIMEOUT = 30_000
 const GENESIS_CHECK_INTERVAL = 200
 
 async function waitForGenesis(url: URL, abort: AbortSignal) {
@@ -135,11 +138,10 @@ export async function startPeer(params: {
 
   const healthCheckAbort = new AbortController()
 
-  const exitPromise = new Promise<{ code: number }>((resolve) => {
+  const exitPromise = new Promise<{ code: number | null }>((resolve) => {
     child.on('close', (code) => {
       isAlive = false
       debug('Peer exited')
-      assert(typeof code === 'number')
       resolve({ code })
     })
   })
@@ -151,13 +153,23 @@ export async function startPeer(params: {
     await exitPromise
   }
 
-  await Promise.race([
-    exitPromise.then(({ code }) => {
-      healthCheckAbort.abort()
-      throw new Error(`Iroha exited with code ${code}, something went wrong`)
-    }),
-    waitForGenesis(API_URL, healthCheckAbort.signal),
-  ])
+  try {
+    await Promise.race([
+      exitPromise.then(({ code }) => {
+        throw new Error(`Iroha exited with code ${code}, something went wrong`)
+      }),
+      waitForGenesis(API_URL, healthCheckAbort.signal),
+    ])
+  } catch (error) {
+    // The caller gets no handle to a peer that failed to start, so stop it here.
+    // Otherwise it keeps running and slows down the peers that start after it.
+    healthCheckAbort.abort()
+    if (isAlive) {
+      child.kill('SIGKILL')
+      await exitPromise
+    }
+    throw error
+  }
 
   debug('Peer is alive and genesis is committed')
 

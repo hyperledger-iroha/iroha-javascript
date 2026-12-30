@@ -1,6 +1,6 @@
 import type { CloseEvent, Event as WsEvent, IsomorphicWebSocketAdapter, SendData } from './web-socket/types.ts'
 // import type { Debugger } from 'debug'
-import Emittery from 'emittery'
+import { Emitter } from './emitter.ts'
 
 export function transformProtocolInUrlFromHttpToWs(url: URL): URL {
   const { protocol } = url
@@ -39,15 +39,15 @@ export function setupWebSocket<EmitMap extends SocketEmitMapBase>(params: {
   // parentDebugger: Debugger
   adapter: IsomorphicWebSocketAdapter
 }): {
-  ee: Emittery<EmitMap>
+  ee: Emitter<EmitMap>
   isClosed: () => boolean
   send: (data: SendData) => void
   close: () => Promise<void>
-  accepted: () => Promise<void>
+  accepted: (signal?: AbortSignal) => Promise<void>
 } {
   // const debug = params.parentDebugger.extend('websocket')
   const url = urlJoinPath(transformProtocolInUrlFromHttpToWs(params.baseURL), params.endpoint)
-  const ee = new Emittery<EmitMap>()
+  const ee = new Emitter<EmitMap>()
 
   const onceOpened = ee.once('open')
   const onceClosed = ee.once('close')
@@ -78,15 +78,67 @@ export function setupWebSocket<EmitMap extends SocketEmitMapBase>(params: {
     if (isClosed()) return
     // debug('closing connection...')
     close()
-    return ee.once('close').then(() => {})
+    await onceClosed
   }
 
-  async function accepted() {
-    return new Promise<void>((resolve, reject) => {
-      onceOpened.then(() => resolve())
-      onceClosed.then(() => reject(new Error('Handshake acquiring failed - connection closed')))
-    })
+  async function accepted(signal?: AbortSignal) {
+    const handshake = deferred<void>()
+    const onAbort = () => handshake.reject(new Error('Aborted'))
+    signal?.addEventListener('abort', onAbort)
+    try {
+      if (signal?.aborted) onAbort()
+      onceOpened.then(() => handshake.resolve())
+      onceClosed.then(() => handshake.reject(new Error('Handshake acquiring failed - connection closed')))
+      await handshake.promise
+    } catch (error) {
+      onceOpened.off()
+      onceClosed.off()
+      // A stalled handshake may never receive a close frame. Initiate shutdown
+      // without waiting for a peer response before reporting cancellation.
+      if (signal?.aborted && !isClosed()) close()
+      throw error
+    } finally {
+      signal?.removeEventListener('abort', onAbort)
+    }
   }
 
   return { isClosed, send, close: closeAsync, ee, accepted }
+}
+
+// Browser clients can run on engines without Promise.withResolvers.
+// The Promise constructor calls its executor synchronously.
+export function deferred<T>() {
+  let resolve!: (value: T) => void
+  let reject!: (reason: unknown) => void
+  const promise = new Promise<T>((onResolve, onReject) => {
+    resolve = onResolve
+    reject = onReject
+  })
+  return { promise, resolve, reject }
+}
+
+// Install listeners before requesting the next block, and release all three
+// when any one of them fires. Streams can remain open for many blocks.
+export async function* lazyBlocks<T>(
+  ee: Emitter<SocketEmitMapBase & { block: T }>,
+  isClosed: () => boolean,
+  sendNext: () => void,
+): AsyncGenerator<T> {
+  while (!isClosed()) {
+    const next = deferred<IteratorResult<T, void>>()
+    const offBlock = ee.on('block', (value) => next.resolve({ done: false, value }))
+    const offClose = ee.on('close', () => next.resolve({ done: true, value: undefined }))
+    const offError = ee.on('error', next.reject)
+    let result: IteratorResult<T, void>
+    try {
+      sendNext()
+      result = await next.promise
+    } finally {
+      offBlock()
+      offClose()
+      offError()
+    }
+    if (result.done) return
+    yield result.value
+  }
 }

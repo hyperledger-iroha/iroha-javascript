@@ -31,6 +31,11 @@
     "prep:ok": {
       "dependencies": ["prep:codegen", "prep:crypto-wasm", "prep:iroha"]
     },
+    "docs": {
+      "description": "Generate HTML API documentation for the public SDK modules",
+      "command": "deno doc --html --name='Iroha JavaScript' --output=docs packages/core/mod.ts packages/core/codec.ts packages/core/codec-debug.ts packages/core/data-model/mod.ts packages/core/data-model/schema/mod.ts packages/core/data-model/schema/json.ts packages/core/crypto/mod.ts packages/client/mod.ts packages/client/web-socket/mod.ts packages/client-web-socket-node/mod.ts",
+      "dependencies": ["prep:ok"]
+    },
     "check": {
       "command": "deno check --doc .",
       "dependencies": ["prep:ok"]
@@ -39,6 +44,7 @@
       "command": "deno test -RE --doc",
       "dependencies": ["prep:ok"]
     },
+    "test:integration:deno": "deno test --allow-env=DEBUG,WS_NO_BUFFER_UTIL,WS_NO_UTF_8_VALIDATE --allow-net=127.0.0.1 tests/deno/*.spec.ts",
     "test:integration:node": {
       "dependencies": ["prep:ok"],
       "command": "cd tests/node && deno task test"
@@ -49,7 +55,7 @@
     },
     "test": {
       "description": "Run all tests, from unit to integration",
-      "command": "deno task test:deno && deno task test:integration:node && deno task test:integration:browser"
+      "command": "deno task test:deno && deno task test:integration:deno && deno task test:integration:node && deno task test:integration:browser"
     },
     "dev:run-test-peer": {
       "description": "Run an Iroha peer with test configuration. Could be useful for development",

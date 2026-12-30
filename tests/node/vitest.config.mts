@@ -4,7 +4,8 @@ import deno from '@deno/vite-plugin'
 export default defineConfig({
   plugins: [deno()],
   test: {
-    testTimeout: 10_000,
+    // Includes the time a peer needs to start, see `GENESIS_CHECK_TIMEOUT` in `@iroha/test-peer`.
+    testTimeout: 60_000,
     retry: 2,
   },
 })

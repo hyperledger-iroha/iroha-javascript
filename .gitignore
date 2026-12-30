@@ -10,6 +10,7 @@ v8-compile-cache-0
 .vscode
 
 /prep
+/docs
 /.iroha
 /packages/core/crypto/wasm/
 **/*generated.ts

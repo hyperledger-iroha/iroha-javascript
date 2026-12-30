@@ -16,6 +16,7 @@
  *
  * | Iroha | `@iroha/core` |
  * | --: | :-- |
+ * | [`884f870a`](https://github.com/hyperledger-iroha/iroha/commit/884f870a791994cccd62da5febf246a1705eeb48) | `0.5.0-alpha` |
  * | `2.0.0-rc.2.x` | `0.4.x` |
  * | `2.0.0-rc.1.x` | `0.3.x`, `0.2.x`, ~~`0.1.0`~~ ([broken](https://github.com/hyperledger-iroha/iroha-javascript/issues/210#issuecomment-2662231135)) |
  * | `2.0.0-pre-rc.20.x` and before | not supported, use the **Legacy SDK** |

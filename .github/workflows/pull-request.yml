@@ -62,14 +62,14 @@ jobs:
       - name: Prepare Iroha artifacts
         if: steps.prep-cache.outputs.cache-hit != 'true'
         run: |
-          deno task prep:iroha --git $IROHA_GIT --git-rev $IROHA_REV
+          deno task prep:iroha --git "$IROHA_GIT" --git-rev "$IROHA_REV"
 
   check-only:
     if: github.event_name == 'pull_request'
     needs: [prep-iroha, prep-crypto-wasm]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v4
       - uses: actions/cache/restore@v4
         with:
           fail-on-cache-miss: true
@@ -95,6 +95,19 @@ jobs:
           echo "After : corepack version => $(corepack --version)"
           corepack enable pnpm
       - run: deno task ok
+      - name: Generate API documentation for this pull request
+        run: |
+          deno task docs
+          test -s docs/index.html
+          # Deno generates paths with angle brackets and case-sensitive names.
+          tar -czf "$RUNNER_TEMP/iroha-js-api-docs.tar.gz" docs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: iroha-js-api-docs-${{ github.event.pull_request.number }}
+          path: ${{ runner.temp }}/iroha-js-api-docs.tar.gz
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 14
 
   check-and-publish:
     if: github.event_name == 'push'
@@ -104,7 +117,7 @@ jobs:
       contents: read
       id-token: write
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v4
       - uses: actions/cache/restore@v4
         with:
           fail-on-cache-miss: true

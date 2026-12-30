@@ -63,7 +63,7 @@ async function submitTestData(client: Client) {
       destination: dm.AssetId.parse(`gator_coin#certainty#${bobPub}@based`),
     }),
     dm.InstructionBox.Mint.Asset({
-      object: { scale: 2n, mantissa: 1904n },
+      object: dm.Decimal.parse('19.04'),
       destination: dm.AssetId.parse(`gator_coin##${madHatter.publicKey().multihash()}@certainty`),
     }),
 
